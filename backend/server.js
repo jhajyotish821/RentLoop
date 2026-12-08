@@ -1,14 +1,16 @@
 
 import "dotenv/config";
-import authRoutes from "./routes/authRoutes.js";
+
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+
 import connectDB from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
-// Middleware
+// CORS Configuration
 app.use(
   cors({
     origin: "http://localhost:5173",
@@ -16,18 +18,21 @@ app.use(
   })
 );
 
+// Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use("/api/auth", authRoutes);
 
-// Test Route
-app.get("/", (req, res) => {
+// Health Check API
+app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "Welcome to RentLoop API!",
+    message: "RentLoop Backend Connected Successfully!",
   });
 });
+
+// Authentication Routes
+app.use("/api/auth", authRoutes);
 
 // Server Configuration
 const PORT = process.env.PORT || 5000;
