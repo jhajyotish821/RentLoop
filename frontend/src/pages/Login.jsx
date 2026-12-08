@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SocialLogin from "../components/SocialLogin";
@@ -12,34 +13,67 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { useAuth } from "../context/AuthContext";
+
 function Login() {
   const [role, setRole] = useState("user");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
     });
+
+    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    // Backend authentication will be connected later.
-    console.log({ ...formData, role });
-    alert(`${role === "admin" ? "Admin" : "User"} login API coming soon!`);
+    try {
+      setLoading(true);
+
+      await login({
+        ...formData,
+        role,
+      });
+
+      if (role === "admin") {
+        navigate("/admin-dashboard");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Login failed. Please check your credentials."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRoleChange = (newRole) => {
+    setRole(newRole);
+    setError("");
   };
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-5xl grid md:grid-cols-2 bg-white rounded-3xl overflow-hidden shadow-xl">
+
         {/* Left Section */}
         <div className="hidden md:flex flex-col justify-between bg-[#174C3C] text-white p-12">
           <Link to="/" className="flex items-center gap-2">
@@ -77,7 +111,10 @@ function Login() {
           </div>
 
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-[#242824]">Welcome back!</h2>
+            <h2 className="text-3xl font-bold text-[#242824]">
+              Welcome back!
+            </h2>
+
             <p className="text-gray-500 mt-2">
               Sign in to continue to your RentLoop account.
             </p>
@@ -92,7 +129,7 @@ function Login() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setRole("user")}
+                onClick={() => handleRoleChange("user")}
                 className={`flex items-center justify-center gap-2 p-4 rounded-xl border transition ${
                   role === "user"
                     ? "border-[#174C3C] bg-[#174C3C]/5 text-[#174C3C]"
@@ -105,7 +142,7 @@ function Login() {
 
               <button
                 type="button"
-                onClick={() => setRole("admin")}
+                onClick={() => handleRoleChange("admin")}
                 className={`flex items-center justify-center gap-2 p-4 rounded-xl border transition ${
                   role === "admin"
                     ? "border-[#174C3C] bg-[#174C3C]/5 text-[#174C3C]"
@@ -118,7 +155,7 @@ function Login() {
             </div>
           </div>
 
-          {/* Login Form */}
+          {/* Social Login - User Only */}
           {role === "user" && (
             <>
               <SocialLogin />
@@ -132,6 +169,8 @@ function Login() {
               </div>
             </>
           )}
+
+          {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-semibold text-[#242824] mb-2">
@@ -140,6 +179,7 @@ function Login() {
 
               <div className="flex items-center border border-gray-200 rounded-xl px-4 focus-within:border-[#174C3C]">
                 <Mail size={19} className="text-gray-400" />
+
                 <input
                   type="email"
                   name="email"
@@ -147,6 +187,7 @@ function Login() {
                   onChange={handleChange}
                   placeholder="Enter your email"
                   required
+                  autoComplete="email"
                   className="w-full p-4 outline-none bg-transparent text-sm"
                 />
               </div>
@@ -167,6 +208,7 @@ function Login() {
                   onChange={handleChange}
                   placeholder="Enter your password"
                   required
+                  autoComplete="current-password"
                   className="w-full p-4 outline-none bg-transparent text-sm"
                 />
 
@@ -175,7 +217,11 @@ function Login() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-gray-400 hover:text-[#174C3C]"
                 >
-                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  {showPassword ? (
+                    <EyeOff size={19} />
+                  ) : (
+                    <Eye size={19} />
+                  )}
                 </button>
               </div>
             </div>
@@ -189,12 +235,23 @@ function Login() {
               </Link>
             </div>
 
+            {/* Error Message */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl p-3">
+                {error}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full bg-[#174C3C] text-white py-4 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-[#103B2E] transition"
+              disabled={loading}
+              className="w-full bg-[#174C3C] text-white py-4 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-[#103B2E] transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Login as {role === "admin" ? "Admin" : "User"}
-              <ArrowRight size={19} />
+              {loading
+                ? "Signing In..."
+                : `Login as ${role === "admin" ? "Admin" : "User"}`}
+
+              {!loading && <ArrowRight size={19} />}
             </button>
           </form>
 

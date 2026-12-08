@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Repeat2,
   UserRound,
@@ -13,9 +13,16 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { useAuth } from "../context/AuthContext";
+
 function Signup() {
+  const navigate = useNavigate();
+  const { signup } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -30,30 +37,40 @@ function Signup() {
       ...formData,
       [e.target.name]: e.target.value,
     });
+
+    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords do not match!");
+      setError("Passwords do not match!");
       return;
     }
 
     if (formData.password.length < 8) {
-      alert("Password must be at least 8 characters long.");
+      setError("Password must be at least 8 characters long.");
       return;
     }
 
-    // Backend signup API will be connected later.
     const { confirmPassword, ...signupData } = formData;
 
-    console.log({
-      ...signupData,
-      role: "user",
-    });
+    try {
+      setLoading(true);
 
-    alert("Signup API coming soon!");
+      await signup(signupData);
+
+      navigate("/dashboard");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Signup failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -270,13 +287,21 @@ function Signup() {
               </div>
             </div>
 
+            {/* Error Message */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl p-3">
+                {error}
+              </div>
+            )}
+
             {/* Submit */}
             <button
               type="submit"
-              className="w-full bg-[#174C3C] text-white py-4 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-[#103B2E] transition"
+              disabled={loading}
+              className="w-full bg-[#174C3C] text-white py-4 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-[#103B2E] transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Create Account
-              <ArrowRight size={19} />
+              {loading ? "Creating Account..." : "Create Account"}
+              {!loading && <ArrowRight size={19} />}
             </button>
           </form>
 
