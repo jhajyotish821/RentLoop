@@ -7,6 +7,7 @@ import cookieParser from "cookie-parser";
 
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import listingRoutes from "./routes/listingRoutes.js";
 
 const app = express();
 
@@ -33,6 +34,8 @@ app.get("/api/health", (req, res) => {
 
 // Authentication Routes
 app.use("/api/auth", authRoutes);
+// Listing Routes
+app.use("/api/listings", listingRoutes);
 
 // Server Configuration
 const PORT = process.env.PORT || 5000;
