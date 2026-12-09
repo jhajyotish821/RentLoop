@@ -1,8 +1,9 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import api from "../services/api";
+
 import {
-  Upload,
   ImagePlus,
   Package,
   IndianRupee,
@@ -35,6 +36,7 @@ function ListItem() {
 
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -43,7 +45,7 @@ function ListItem() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -52,7 +54,7 @@ function ListItem() {
       !formData.category ||
       !formData.description.trim() ||
       !formData.price ||
-      !formData.deposit ||
+      formData.deposit === "" ||
       !formData.location.trim() ||
       !formData.image.trim()
     ) {
@@ -60,49 +62,89 @@ function ListItem() {
       return;
     }
 
-    if (Number(formData.price) <= 0 || Number(formData.deposit) < 0) {
+    if (
+      !Number.isFinite(Number(formData.price)) ||
+      !Number.isFinite(Number(formData.deposit)) ||
+      Number(formData.price) <= 0 ||
+      Number(formData.deposit) < 0
+    ) {
       setError("Enter a valid rental price and security deposit.");
       return;
     }
 
-    setSubmitted(true);
+    try {
+      setLoading(true);
+
+      const response = await api.post("/listings", {
+        ...formData,
+        price: Number(formData.price),
+        deposit: Number(formData.deposit),
+      });
+
+      console.log("Listing Created:", response.data.listing);
+
+      setSubmitted(true);
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      title: "",
+      category: "",
+      description: "",
+      price: "",
+      deposit: "",
+      location: "",
+      image: "",
+    });
+
+    setError("");
+    setSubmitted(false);
   };
 
   if (submitted) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-5">
         <div className="bg-white border border-gray-200 rounded-2xl p-10 max-w-md w-full text-center">
-          <CheckCircle2 size={60} className="text-[#174C3C] mx-auto mb-5" />
+          <CheckCircle2
+            size={60}
+            className="text-[#174C3C] mx-auto mb-5"
+          />
+
           <h1 className="text-2xl font-bold text-[#242824]">
-            Listing Preview Ready!
+            Listing Submitted Successfully!
           </h1>
+
           <p className="text-gray-500 mt-3 leading-6">
-            Your form is working. Actual product publishing will be enabled
-            after backend integration.
+            Your listing has been submitted and is waiting for admin approval.
+            Once approved, it will be visible on RentLoop.
           </p>
 
           <div className="flex flex-col gap-3 mt-7">
             <button
-              onClick={() => {
-                setFormData({
-                  title: "",
-                  category: "",
-                  description: "",
-                  price: "",
-                  deposit: "",
-                  location: "",
-                  image: "",
-                });
-                setSubmitted(false);
-              }}
+              onClick={resetForm}
               className="bg-[#174C3C] text-white py-3 rounded-lg font-semibold"
             >
               List Another Item
             </button>
 
             <Link
-              to="/explore"
+              to="/dashboard"
               className="border border-gray-200 py-3 rounded-lg font-semibold text-[#174C3C]"
+            >
+              Go to Dashboard
+            </Link>
+
+            <Link
+              to="/explore"
+              className="text-[#174C3C] py-2 font-semibold"
             >
               Explore Items
             </Link>
@@ -115,7 +157,6 @@ function ListItem() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] py-10 px-5">
       <div className="max-w-3xl mx-auto">
-
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-gray-500 hover:text-[#174C3C] mb-7"
@@ -128,9 +169,11 @@ function ListItem() {
           <span className="text-sm font-semibold text-[#174C3C]">
             RENTLOOP MARKETPLACE
           </span>
+
           <h1 className="text-3xl md:text-4xl font-bold text-[#242824] mt-2">
             List Your Item
           </h1>
+
           <p className="text-gray-500 mt-2">
             Turn unused items into extra income by renting them out.
           </p>
@@ -140,7 +183,6 @@ function ListItem() {
           onSubmit={handleSubmit}
           className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 space-y-7"
         >
-
           {/* Basic Information */}
           <section>
             <div className="flex items-center gap-3 mb-5">
@@ -155,6 +197,7 @@ function ListItem() {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Item Name
                 </label>
+
                 <input
                   name="title"
                   value={formData.title}
@@ -168,6 +211,7 @@ function ListItem() {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Category
                 </label>
+
                 <select
                   name="category"
                   value={formData.category}
@@ -175,6 +219,7 @@ function ListItem() {
                   className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-[#174C3C] bg-white"
                 >
                   <option value="">Select a category</option>
+
                   {categories.map((category) => (
                     <option key={category} value={category}>
                       {category}
@@ -187,6 +232,7 @@ function ListItem() {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Description
                 </label>
+
                 <textarea
                   name="description"
                   value={formData.description}
@@ -205,6 +251,7 @@ function ListItem() {
           <section>
             <div className="flex items-center gap-3 mb-5">
               <ImagePlus className="text-[#174C3C]" size={22} />
+
               <h2 className="text-xl font-bold text-[#242824]">
                 Item Image
               </h2>
@@ -224,7 +271,8 @@ function ListItem() {
             />
 
             <p className="text-xs text-gray-400 mt-2">
-              Paste a publicly accessible image URL. File uploads will be added later.
+              Paste a publicly accessible image URL. File uploads will be added
+              later.
             </p>
 
             {formData.image && (
@@ -237,6 +285,7 @@ function ListItem() {
                   }}
                   className="w-full h-full object-cover"
                 />
+
                 <button
                   type="button"
                   onClick={() =>
@@ -256,6 +305,7 @@ function ListItem() {
           <section>
             <div className="flex items-center gap-3 mb-5">
               <IndianRupee className="text-[#174C3C]" size={22} />
+
               <h2 className="text-xl font-bold text-[#242824]">
                 Rental Pricing
               </h2>
@@ -266,6 +316,7 @@ function ListItem() {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Rent Per Day (₹)
                 </label>
+
                 <input
                   type="number"
                   min="1"
@@ -281,6 +332,7 @@ function ListItem() {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Security Deposit (₹)
                 </label>
+
                 <input
                   type="number"
                   min="0"
@@ -300,6 +352,7 @@ function ListItem() {
           <section>
             <div className="flex items-center gap-3 mb-5">
               <MapPin className="text-[#174C3C]" size={22} />
+
               <h2 className="text-xl font-bold text-[#242824]">
                 Pickup Location
               </h2>
@@ -328,15 +381,15 @@ function ListItem() {
 
           <button
             type="submit"
-            className="w-full bg-[#174C3C] text-white py-4 rounded-xl font-bold hover:bg-[#10382C] transition"
+            disabled={loading}
+            className="w-full bg-[#174C3C] text-white py-4 rounded-xl font-bold hover:bg-[#10382C] transition disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Publish Listing
+            {loading ? "Publishing..." : "Publish Listing"}
           </button>
 
           <p className="text-xs text-center text-gray-400">
             By listing your item, you agree to RentLoop's rental guidelines.
           </p>
-
         </form>
       </div>
     </div>

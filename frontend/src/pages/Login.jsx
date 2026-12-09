@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SocialLogin from "../components/SocialLogin";
@@ -51,14 +50,14 @@ function Login() {
       });
 
       if (role === "admin") {
-        navigate("/admin-dashboard");
+        navigate("/admin/dashboard");
       } else {
         navigate("/dashboard");
       }
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Login failed. Please check your credentials."
+          "Login failed. Please check your credentials.",
       );
     } finally {
       setLoading(false);
@@ -73,7 +72,6 @@ function Login() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-5xl grid md:grid-cols-2 bg-white rounded-3xl overflow-hidden shadow-xl">
-
         {/* Left Section */}
         <div className="hidden md:flex flex-col justify-between bg-[#174C3C] text-white p-12">
           <Link to="/" className="flex items-center gap-2">
@@ -111,9 +109,7 @@ function Login() {
           </div>
 
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-[#242824]">
-              Welcome back!
-            </h2>
+            <h2 className="text-3xl font-bold text-[#242824]">Welcome back!</h2>
 
             <p className="text-gray-500 mt-2">
               Sign in to continue to your RentLoop account.
@@ -217,11 +213,7 @@ function Login() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-gray-400 hover:text-[#174C3C]"
                 >
-                  {showPassword ? (
-                    <EyeOff size={19} />
-                  ) : (
-                    <Eye size={19} />
-                  )}
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
               </div>
             </div>

@@ -1,25 +1,31 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Repeat2,
   Search,
   Menu,
   X,
-  UserRound,
   LayoutDashboard,
   Heart,
   LogOut,
   ChevronDown,
 } from "lucide-react";
 
+import { useAuth } from "../context/AuthContext";
+
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [user, setUser] = useState(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const navigate = useNavigate();
+
+  const {
+    user,
+    loading,
+    isAuthenticated,
+    logout,
+  } = useAuth();
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -29,48 +35,26 @@ function Navbar() {
     { name: "Contact Us", path: "/contact" },
   ];
 
-  useEffect(() => {
-    const checkLogin = () => {
-      const storedUser = localStorage.getItem("rentloopUser");
-
-      if (storedUser) {
-        try {
-          const parsedUser = JSON.parse(storedUser);
-          setUser(parsedUser);
-          setIsLoggedIn(true);
-        } catch {
-          localStorage.removeItem("rentloopUser");
-          setUser(null);
-          setIsLoggedIn(false);
-        }
-      } else {
-        setUser(null);
-        setIsLoggedIn(false);
-      }
-    };
-
-    checkLogin();
-    window.addEventListener("storage", checkLogin);
-
-    return () => window.removeEventListener("storage", checkLogin);
-  }, []);
-
   const dashboardPath =
-    user?.role === "admin" ? "/admin/dashboard" : "/dashboard";
+    user?.role === "admin"
+      ? "/admin/dashboard"
+      : "/dashboard";
 
-  const handleLogout = () => {
-    localStorage.removeItem("rentloopUser");
-    localStorage.removeItem("rentloopToken");
-
-    setUser(null);
-    setIsLoggedIn(false);
-    setIsProfileOpen(false);
-    setIsMenuOpen(false);
-
-    navigate("/");
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      setIsProfileOpen(false);
+      setIsMenuOpen(false);
+      navigate("/");
+    }
   };
 
-  const closeMobileMenu = () => setIsMenuOpen(false);
+  const closeMobileMenu = () => {
+    setIsMenuOpen(false);
+  };
 
   return (
     <nav className="sticky top-0 z-50 w-full bg-[#FAF9F6] border-b border-gray-200">
@@ -81,6 +65,7 @@ function Navbar() {
           <div className="bg-[#174C3C] p-2.5 rounded-xl">
             <Repeat2 size={23} color="white" />
           </div>
+
           <span className="text-2xl font-bold tracking-tight text-[#174C3C]">
             RentLoop
           </span>
@@ -101,6 +86,7 @@ function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden sm:flex items-center gap-5">
+
           <Link
             to="/explore"
             className="flex items-center gap-2 text-gray-600 hover:text-[#174C3C] transition"
@@ -109,91 +95,105 @@ function Navbar() {
             <span className="text-sm font-medium">Search</span>
           </Link>
 
-          {!isLoggedIn ? (
+          {!loading && (
             <>
-              <Link
-                to="/login"
-                className="text-sm font-semibold text-gray-700 hover:text-[#174C3C]"
-              >
-                Login
-              </Link>
+              {!isAuthenticated ? (
+                <>
+                  {/* Guest Actions */}
+                  <Link
+                    to="/login"
+                    className="text-sm font-semibold text-gray-700 hover:text-[#174C3C]"
+                  >
+                    Login
+                  </Link>
 
-              <Link
-                to="/signup"
-                className="text-sm font-semibold text-[#174C3C] hover:underline"
-              >
-                Sign Up
-              </Link>
+                  <Link
+                    to="/signup"
+                    className="text-sm font-semibold text-[#174C3C] hover:underline"
+                  >
+                    Sign Up
+                  </Link>
 
-              <Link
-                to="/login"
-                className="bg-[#174C3C] text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#10382C] transition"
-              >
-                List an Item
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/list-item"
-                className="bg-[#174C3C] text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#10382C] transition"
-              >
-                List an Item
-              </Link>
-
-              {/* Profile Dropdown */}
-              <div className="relative">
-                <button
-                  onClick={() => setIsProfileOpen(!isProfileOpen)}
-                  className="flex items-center gap-2 text-gray-700 hover:text-[#174C3C]"
-                >
-                  <div className="w-10 h-10 rounded-full bg-[#174C3C] text-white flex items-center justify-center font-bold">
-                    {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                  </div>
-                  <ChevronDown size={17} />
-                </button>
-
-                {isProfileOpen && (
-                  <div className="absolute right-0 top-14 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-2">
-                    <div className="px-4 py-3 border-b border-gray-100">
-                      <p className="font-semibold text-sm text-[#242824]">
-                        {user?.name || "User"}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">
-                        {user?.email}
-                      </p>
-                    </div>
-
+                  <Link
+                    to="/login"
+                    className="bg-[#174C3C] text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#10382C] transition"
+                  >
+                    List an Item
+                  </Link>
+                </>
+              ) : (
+                <>
+                  {/* User Actions */}
+                  {user?.role === "user" && (
                     <Link
-                      to={dashboardPath}
-                      onClick={() => setIsProfileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 text-sm text-gray-600 hover:bg-[#FAF9F6]"
+                      to="/list-item"
+                      className="bg-[#174C3C] text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#10382C] transition"
                     >
-                      <LayoutDashboard size={17} />
-                      Dashboard
+                      List an Item
                     </Link>
+                  )}
 
-                    {user?.role !== "admin" && (
-                      <Link
-                        to="/wishlist"
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 text-sm text-gray-600 hover:bg-[#FAF9F6]"
-                      >
-                        <Heart size={17} />
-                        My Wishlist
-                      </Link>
-                    )}
-
+                  {/* Profile Dropdown */}
+                  <div className="relative">
                     <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50"
+                      type="button"
+                      onClick={() =>
+                        setIsProfileOpen(!isProfileOpen)
+                      }
+                      className="flex items-center gap-2 text-gray-700 hover:text-[#174C3C]"
                     >
-                      <LogOut size={17} />
-                      Logout
+                      <div className="w-10 h-10 rounded-full bg-[#174C3C] text-white flex items-center justify-center font-bold">
+                        {user?.name?.charAt(0)?.toUpperCase() || "U"}
+                      </div>
+
+                      <ChevronDown size={17} />
                     </button>
+
+                    {isProfileOpen && (
+                      <div className="absolute right-0 top-14 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-2">
+
+                        <div className="px-4 py-3 border-b border-gray-100">
+                          <p className="font-semibold text-sm text-[#242824]">
+                            {user?.name || "User"}
+                          </p>
+
+                          <p className="text-xs text-gray-500 truncate">
+                            {user?.email}
+                          </p>
+                        </div>
+
+                        <Link
+                          to={dashboardPath}
+                          onClick={() => setIsProfileOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 text-sm text-gray-600 hover:bg-[#FAF9F6]"
+                        >
+                          <LayoutDashboard size={17} />
+                          Dashboard
+                        </Link>
+
+                        {user?.role === "user" && (
+                          <Link
+                            to="/wishlist"
+                            onClick={() => setIsProfileOpen(false)}
+                            className="flex items-center gap-3 px-4 py-3 text-sm text-gray-600 hover:bg-[#FAF9F6]"
+                          >
+                            <Heart size={17} />
+                            My Wishlist
+                          </Link>
+                        )}
+
+                        <button
+                          onClick={handleLogout}
+                          className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50"
+                        >
+                          <LogOut size={17} />
+                          Logout
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </>
+              )}
             </>
           )}
         </div>
@@ -213,6 +213,7 @@ function Navbar() {
       {isMenuOpen && (
         <div className="sm:hidden border-t border-gray-200 bg-[#FAF9F6] px-6 py-5">
           <div className="flex flex-col gap-5">
+
             {navLinks.map((link) => (
               <Link
                 key={link.name}
@@ -233,78 +234,91 @@ function Navbar() {
               Search
             </Link>
 
-            {!isLoggedIn ? (
+            {!loading && (
               <>
-                <Link
-                  to="/login"
-                  onClick={closeMobileMenu}
-                  className="font-semibold text-gray-700"
-                >
-                  Login
-                </Link>
+                {!isAuthenticated ? (
+                  <>
+                    {/* Guest Mobile Actions */}
+                    <Link
+                      to="/login"
+                      onClick={closeMobileMenu}
+                      className="font-semibold text-gray-700"
+                    >
+                      Login
+                    </Link>
 
-                <Link
-                  to="/signup"
-                  onClick={closeMobileMenu}
-                  className="font-semibold text-[#174C3C]"
-                >
-                  Sign Up
-                </Link>
+                    <Link
+                      to="/signup"
+                      onClick={closeMobileMenu}
+                      className="font-semibold text-[#174C3C]"
+                    >
+                      Sign Up
+                    </Link>
 
-                <Link
-                  to="/login"
-                  onClick={closeMobileMenu}
-                  className="bg-[#174C3C] text-white text-center py-3 rounded-lg font-semibold"
-                >
-                  List an Item
-                </Link>
-              </>
-            ) : (
-              <>
-                <div className="border-t border-gray-200 pt-4">
-                  <p className="font-semibold text-[#242824]">
-                    {user?.name || "User"}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {user?.email}
-                  </p>
-                </div>
+                    <Link
+                      to="/login"
+                      onClick={closeMobileMenu}
+                      className="bg-[#174C3C] text-white text-center py-3 rounded-lg font-semibold"
+                    >
+                      List an Item
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    {/* Logged-in Mobile Actions */}
+                    <div className="border-t border-gray-200 pt-4">
+                      <p className="font-semibold text-[#242824]">
+                        {user?.name || "User"}
+                      </p>
 
-                <Link
-                  to={dashboardPath}
-                  onClick={closeMobileMenu}
-                  className="flex items-center gap-2 text-gray-700 font-medium"
-                >
-                  <LayoutDashboard size={18} />
-                  Dashboard
-                </Link>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {user?.email}
+                      </p>
 
-                {user?.role !== "admin" && (
-                  <Link
-                    to="/wishlist"
-                    onClick={closeMobileMenu}
-                    className="flex items-center gap-2 text-gray-700 font-medium"
-                  >
-                    <Heart size={18} />
-                    My Wishlist
-                  </Link>
+                      <p className="text-xs text-[#174C3C] mt-1 font-medium capitalize">
+                        {user?.role} Account
+                      </p>
+                    </div>
+
+                    <Link
+                      to={dashboardPath}
+                      onClick={closeMobileMenu}
+                      className="flex items-center gap-2 text-gray-700 font-medium"
+                    >
+                      <LayoutDashboard size={18} />
+                      Dashboard
+                    </Link>
+
+                    {user?.role === "user" && (
+                      <>
+                        <Link
+                          to="/wishlist"
+                          onClick={closeMobileMenu}
+                          className="flex items-center gap-2 text-gray-700 font-medium"
+                        >
+                          <Heart size={18} />
+                          My Wishlist
+                        </Link>
+
+                        <Link
+                          to="/list-item"
+                          onClick={closeMobileMenu}
+                          className="bg-[#174C3C] text-white text-center py-3 rounded-lg font-semibold"
+                        >
+                          List an Item
+                        </Link>
+                      </>
+                    )}
+
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center gap-2 text-red-600 font-semibold"
+                    >
+                      <LogOut size={18} />
+                      Logout
+                    </button>
+                  </>
                 )}
-
-                <Link
-                  to="/list-item"
-                  onClick={closeMobileMenu}
-                  className="bg-[#174C3C] text-white text-center py-3 rounded-lg font-semibold"
-                >
-                  List an Item
-                </Link>
-
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 text-red-600 font-semibold"
-                >
-                  <LogOut size={18} />
-                  Logout
-                </button>
               </>
             )}
           </div>
